@@ -68,6 +68,8 @@ const TaskInstanceTooltip = ({
       ? sortStateEntries(taskInstance.child_states)
       : [];
 
+  const isInProgress = taskInstance?.state === "running" || taskInstance?.state === "deferred";
+
   return taskInstance === undefined && !hasTooltip ? (
     children
   ) : (
@@ -153,7 +155,7 @@ const TaskInstanceTooltip = ({
                   </Text>
                   <Text>
                     {translate("duration")}:{" "}
-                    {taskInstance.state === "running" || taskInstance.state === "deferred"
+                    {isInProgress
                       ? formatElapsed(taskInstance.start_date, taskInstance.end_date)
                       : renderDuration(taskInstance.duration)}
                   </Text>
@@ -171,7 +173,13 @@ const TaskInstanceTooltip = ({
                   <Text>
                     {translate("startDate")}: <Time datetime={taskInstance.min_start_date} />
                   </Text>
-                  {taskInstance.max_end_date !== null && (
+                  {/* While in progress, max_end_date is null or belongs to an already finished child. */}
+                  {isInProgress ? (
+                    <Text>
+                      {translate("duration")}: {formatElapsed(taskInstance.min_start_date)}
+                    </Text>
+                  ) : undefined}
+                  {!isInProgress && taskInstance.max_end_date !== null ? (
                     <>
                       <Text>
                         {translate("endDate")}: <Time datetime={taskInstance.max_end_date} />
@@ -181,7 +189,7 @@ const TaskInstanceTooltip = ({
                         {formatElapsed(taskInstance.min_start_date, taskInstance.max_end_date)}
                       </Text>
                     </>
-                  )}
+                  ) : undefined}
                 </>
               ) : undefined}
               {childEntries.length > 0 ? (

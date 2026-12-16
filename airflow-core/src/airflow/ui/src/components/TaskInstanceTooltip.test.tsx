@@ -146,7 +146,7 @@ describe("TaskInstanceTooltip", () => {
       child_states: null,
       max_end_date: null,
       min_start_date: "2025-01-01T00:00:00Z",
-      state: "running",
+      state: "queued",
       task_display_name: "My Task",
       task_id: "my_task",
     };
@@ -259,6 +259,36 @@ describe("TaskInstanceTooltip", () => {
     );
 
     expect(screen.getByText(/1,234\s+common:states\.success/iu)).toBeInTheDocument();
+  });
+
+  it.each([
+    { maxEndDate: null, state: "running" },
+    { maxEndDate: null, state: "deferred" },
+    // A running group reports the end of its latest finished child.
+    { maxEndDate: "2025-01-01T00:30:00Z", state: "running" },
+  ] as const)("shows elapsed time for a $state summary with end $maxEndDate", ({ maxEndDate, state }) => {
+    vi.useFakeTimers({ now: new Date("2025-01-01T02:00:00Z"), toFake: ["Date"] });
+
+    render(
+      <TaskInstanceTooltip
+        open
+        taskInstance={{
+          child_states: null,
+          max_end_date: maxEndDate,
+          min_start_date: "2025-01-01T00:00:00Z",
+          state,
+          task_display_name: "My Task",
+          task_id: "my_task",
+        }}
+      >
+        <span>trigger</span>
+      </TaskInstanceTooltip>,
+      { wrapper: Wrapper },
+    );
+
+    expect(screen.getByText(/duration/u)).toHaveTextContent("2h");
+    expect(screen.queryByText(/endDate/u)).toBeNull();
+    vi.useRealTimers();
   });
 
   it("shows run ID when provided explicitly for grid summaries", () => {
